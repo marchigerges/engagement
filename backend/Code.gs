@@ -530,7 +530,7 @@ function setupChaseTab() {
   const inv = sheet('Invites');
   const h = headerIndex(inv.getRange(1, 1, 1, inv.getLastColumn()).getValues()[0]);
   const col = name => columnLetter(h[name]);
-  const cols = ['Side', 'Group', 'Guest 1', 'Guest 2', 'Guest 3', 'Personal link'].filter(n => h[n] !== undefined).map(col);
+  const cols = ['Side', 'Group', 'Guest 1', 'Guest 2', 'Guest 3', 'Personal link', 'Follow-up message'].filter(n => h[n] !== undefined).map(col);
   const code = col('Guest 1'), replied = col('Replied'); // a row counts once it has a name, before it has a code
   // Backups (ticked) haven't been sent yet, so there is nobody to chase.
   const backup = h['Backup'] !== undefined ? col('Backup') : null;
