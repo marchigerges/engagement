@@ -8,6 +8,7 @@ const src = fs.readFileSync(new URL('../Code.gs', import.meta.url), 'utf8');
 
 function makeSheet(name, rows) {
   const data = rows.map(r => r.slice());
+  const lines = {};
   const width = () => Math.max(0, ...data.map(r => r.length));
   const cell = (r, c) => (data[r] && data[r][c] !== undefined ? data[r][c] : '');
   const put = (r, c, v) => { while (data.length <= r) data.push([]); while (data[r].length <= c) data[r].push(''); data[r][c] = v; };
@@ -17,9 +18,10 @@ function makeSheet(name, rows) {
     setValue: v => put(row - 1, col - 1, v),
     setFormula: f => put(row - 1, col - 1, f),
     setFontWeight() { return this; }, setWrap() { return this; },
+    setFontLine(v) { lines[row + ':' + col] = v; return this; },
   });
   const api = {
-    name, data,
+    name, data, lines,
     getRange: range,
     getDataRange: () => range(1, 1, data.length, width()),
     getLastRow: () => { for (let i = data.length - 1; i >= 0; i--) if (data[i].some(x => x !== '')) return i + 1; return 0; },
@@ -170,6 +172,10 @@ assert.match(respRow('TEST000002')[12], /^Sent /);
 const invRow = c => sheets.Invites.data.find(x => x[0] === c);
 log('Invites "Replied", Jordan', invRow('TEST000002')[12]);
 assert.match(invRow('TEST000002')[12], /^Partial /);
+const jRow = sheets.Invites.data.indexOf(invRow('TEST000002')) + 1;
+log('Invites strikethrough, Jordan row', [sheets.Invites.lines[jRow + ':4'], sheets.Invites.lines[jRow + ':5']], invRow('TEST000002').slice(3, 5));
+assert.equal(sheets.Invites.lines[jRow + ':4'], 'none', 'coming guest not crossed out');
+assert.equal(sheets.Invites.lines[jRow + ':5'], 'line-through', 'absent guest crossed out');
 const gl = sheets['Guest List'].data;
 log('Guest List rows', gl.slice(3));
 assert.equal(gl[3][2], 'Yes'); assert.equal(gl[3][8], 'Yes'); assert.equal(gl[3][9], 'Vegetarian; Peanuts'); assert.equal(gl[4][8], 'No');
@@ -178,6 +184,7 @@ assert.equal(gl[3][2], 'Yes'); assert.equal(gl[3][8], 'Yes'); assert.equal(gl[3]
 ctx.clearReply('TEST000002');
 r = get({ slug: jordan }); log('after clearReply', r.invite.rsvp); assert.equal(r.invite.rsvp, null);
 assert.equal(respRow('TEST000002')[1], jordan, 'link kept');
+assert.equal(sheets.Invites.lines[jRow + ':5'], 'none', 'clearReply un-crosses');
 assert.equal(invRow('TEST000002')[12], '', 'Replied cleared');
 now = new Date('2026-11-20T10:00:00+11:00');
 r = post({ slug: jordan, song: 'Should be dropped', email: 'jordan@example.com', guests: [{ name: 'Jordan Testguest', attending: false }, { name: 'Sam Plusone', attending: false }] });

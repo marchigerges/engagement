@@ -7,7 +7,7 @@
  *      Emails a confirmation to `email` (from the account that deployed the script) when one is given.
  *                             -> { ok, invite }
  *
- * Invites tab: one row per invite (Code, Guest 1..6). The script writes only "Personal link" and "Replied".
+ * Invites tab: one row per invite (Code, Guest 1..6). The script writes only "Personal link" and "Replied", and crosses out guests who can't come.
  * Personal links are <Site address>/<slug>; the site address is the cell to the right of "Site address" in row 1.
  * To chase tab: a live list of invites with no reply yet, rebuilt from the Invitation menu.
  * Responses tab (created on first run): Code, Slug, one row per invite. The slug is the guest's
@@ -196,6 +196,7 @@ function saveResponse(invite, guests, notes, song, email) {
   const inv = sheet('Invites');
   const h = headerIndex(inv.getRange(1, 1, 1, inv.getLastColumn()).getValues()[0]);
   if (h['Replied'] !== undefined) inv.getRange(invite.row, h['Replied'] + 1).setValue(status + ' ' + now);
+  strikeAbsent(inv, h, invite.row, guests);
 
   markGuestList(guests);
   writePeople(invite, guests, now);
@@ -480,12 +481,26 @@ function rowsWithCode(name, code) {
   return rows; // bottom-up, safe to delete in order
 }
 
+/** Crosses out each guest on the Invites row who said they can't come; un-crosses everyone else. */
+function strikeAbsent(inv, h, row, guests) {
+  const coming = {};
+  (guests || []).forEach(g => { coming[g.name] = g.attending; });
+  for (let g = 1; g <= MAX_GUESTS; g++) {
+    const c = h['Guest ' + g];
+    if (c === undefined) continue;
+    const cell = inv.getRange(row, c + 1);
+    const name = String(cell.getValues()[0][0] || '').trim();
+    if (name) cell.setFontLine(coming[name] === false ? 'line-through' : 'none');
+  }
+}
+
 function clearReply(code) {
   const res = responsesSheet();
   rowsWithCode('Responses', code).forEach(r => res.getRange(r, 3, 1, RESPONSE_HEADERS.length - 2).setValues([Array(RESPONSE_HEADERS.length - 2).fill('')]));
   const inv = sheet('Invites');
   const h = headerIndex(inv.getRange(1, 1, 1, inv.getLastColumn()).getValues()[0]);
   if (h['Replied'] !== undefined) rowsWithCode('Invites', code).forEach(r => inv.getRange(r, h['Replied'] + 1).setValue(''));
+  rowsWithCode('Invites', code).forEach(r => strikeAbsent(inv, h, r, []));
   if (sheet('People')) rowsWithCode('People', code).forEach(r => sheet('People').deleteRow(r));
 }
 
