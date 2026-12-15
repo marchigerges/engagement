@@ -86,18 +86,21 @@
   /* ---------- The "with love" page (/with-love): the story for relatives who can't be there,
      ending in a message to us instead of the evening details and RSVP. ---------- */
 
-  const AFAR = slug === 'with-love';
+  // Personal links that show only the story and a message box: no evening details, no RSVP, no mention of the night.
+  const STORY_ONLY = ['santiago-leon'];
+  const STORY = STORY_ONLY.includes(slug);
+  const AFAR = slug === 'with-love' || STORY;
   if (AFAR) {
-    document.title = 'Salwa & Marchi, with love';
-    document.querySelector('#shotNames .caps:not(.facts-line)').textContent = 'We wish you could be there celebrating with us';
-    document.querySelector('#shotNames .facts-line').textContent = 'Sydney, 23 January 2027';
+    document.title = STORY ? 'Salwa & Marchi' : 'Salwa & Marchi, with love';
+    document.querySelector('#shotNames .caps:not(.facts-line)').textContent = STORY ? 'Thank you for being part of our story' : 'We wish you could be there celebrating with us';
+    document.querySelector('#shotNames .facts-line').textContent = STORY ? 'Sydney, 2027' : 'Sydney, 23 January 2027';
     document.querySelector('#chThree .aside').textContent = 'I think we all know the answer to this one.';
     // The original parts stay in the page (hidden), since the rest of the script still wires them up.
     [...$('evening').children].forEach(el => { el.hidden = true; el.removeAttribute('data-rise'); });
     $('eveningTitle').removeAttribute('id');
     $('evening').insertAdjacentHTML('beforeend', `
-      <h2 class="script" id="eveningTitle"><span class="write">From afar</span></h2>
-      <p class="body afar-note" data-rise>We know you can’t be with us on the night, but you are always in our hearts. We would love to hear from you.</p>`);
+      <h2 class="script" id="eveningTitle"><span class="write">${STORY ? 'With love' : 'From afar'}</span></h2>
+      <p class="body afar-note" data-rise>${STORY ? 'Thank you for being part of our story. We would love to hear from you.' : 'We know you can’t be with us on the night, but you are always in our hearts. We would love to hear from you.'}</p>`);
     const oldCard = $('rsvp').querySelector('.reply-card');
     oldCard.hidden = true; oldCard.removeAttribute('data-rise');
     $('rsvpTitle').removeAttribute('id');
@@ -172,6 +175,7 @@
   $('rsvpRetry').addEventListener('click', load);
 
   if (!slug) lock();
+  else if (STORY) localNames(slug).then(names => { if (names) greet(names); else { $('greeting').textContent = 'Dear friend'; nameReady(); } });
   else if (AFAR) { $('greeting').textContent = 'To our family, near and far'; nameReady(); }
   else {
     localNames(slug).then(names => { if (names && !greeted) { greet(names); greeted = true; } });
