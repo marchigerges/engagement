@@ -438,6 +438,7 @@ function onOpen() {
     .addItem('Make links', 'syncSlugs')
     .addItem('Resend failed emails', 'resendFailedEmails')
     .addSeparator()
+    .addItem('Mark not coming', 'markSelectedNotComing')
     .addItem('Reset reply', 'clearSelectedReply')
     .addItem('Delete invitation', 'removeSelectedInvitation')
     .addToUi();
@@ -579,4 +580,57 @@ function removeTestGuests() {
     const codes = s.getRange(1, 1, s.getLastRow(), 1).getValues();
     for (let r = codes.length; r >= 1; r--) if (/^TEST\d+$/.test(codes[r - 1][0])) s.deleteRow(r);
   });
+}
+
+/**
+ * Invitation menu > Mark not coming.
+ * Select one or more rows on the Invites tab (click and drag, or Ctrl/Cmd-click rows),
+ * then run this. Each invitation is recorded exactly as if the guests had declined
+ * on the website: Responses, Replied, crossed-out names, Guest List and People all update.
+ * No email is sent to the guest. Undo any of them with Invitation > Reset reply.
+ */
+function markSelectedNotComing() {
+  const ui = SpreadsheetApp.getUi();
+  const s = SpreadsheetApp.getActiveSheet();
+  if (s.getName() !== 'Invites') return ui.alert('Select the guests\' rows on the Invites tab first.');
+
+  // Every row touched by the selection, including several separate ranges.
+  const picked = {};
+  s.getActiveRangeList().getRanges().forEach(range => {
+    for (let r = range.getRow(); r < range.getRow() + range.getNumRows(); r++) if (r >= 2) picked[r] = true;
+  });
+
+  const invites = readInvites().filter(i => picked[i.row]);
+  if (!invites.length) return ui.alert('No invitations in the selected rows.');
+
+  const responses = readResponses();
+  const ready = invites.filter(i => responses[i.code]);
+  const noLink = invites.filter(i => !responses[i.code]);
+
+  let msg = ready.map(i => {
+    const status = responses[i.code].status;
+    return '- ' + i.guests.join(', ') + (status ? '  (already replied: ' + status + ', this will replace it)' : '');
+  }).join('\n');
+  if (noLink.length) {
+    msg += (msg ? '\n\n' : '') + 'Skipped, no link yet (run Make links first):\n'
+      + noLink.map(i => '- ' + i.guests.join(', ')).join('\n');
+  }
+  if (!ready.length) return ui.alert(msg);
+
+  const ok = ui.alert('Mark ' + ready.length + ' invitation' + (ready.length === 1 ? '' : 's') + ' as not coming?',
+    msg + '\n\nNo email goes to the guests. Undo with Invitation > Reset reply.', ui.ButtonSet.OK_CANCEL);
+  if (ok !== ui.Button.OK) return;
+
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    ready.forEach(i => {
+      i.response = readResponses()[i.code]; // fresh row numbers each time
+      const guests = i.guests.map(name => ({ name, attending: false, dietary: 'None', allergies: '' }));
+      saveResponse(i, guests, 'Marked not coming by Salwa & Marchi', '', '');
+    });
+  } finally {
+    lock.releaseLock();
+  }
+  ui.alert(ready.length + ' invitation' + (ready.length === 1 ? '' : 's') + ' marked as not coming.');
 }
