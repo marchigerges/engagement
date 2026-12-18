@@ -299,3 +299,4 @@ html.still .cue { display: none; }
   .scatter { width: min(100%, 720px); }
 }
 .afar-note { max-width: 32ch; margin: 0; }
+html[lang="es"] .title .eng { font-size: clamp(2.6rem, min(13.5vw, 9svh), 7.5rem); transform: none; }
