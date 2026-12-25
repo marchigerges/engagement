@@ -361,7 +361,20 @@
     $('favourField').hidden = false;
   }
 
+  // A late invitation can carry its own deadline: swap 31 December for it wherever the page names the date.
+  function applyDeadline() {
+    const by = invite.rsvpBy && new Date(invite.rsvpBy);
+    if (!by || isNaN(by)) return;
+    const day = by.toLocaleDateString(ES ? 'es-ES' : 'en-AU', { day: 'numeric', month: 'long', timeZone: 'Australia/Sydney' });
+    const year = by.toLocaleDateString('en-AU', { year: 'numeric', timeZone: 'Australia/Sydney' });
+    const from = ES ? /31 de diciembre( de 2026)?/g : /31 December( 2026)?/g;
+    document.querySelectorAll('#rsvpBy, #closedNote, .faq details p').forEach(el => {
+      el.innerHTML = el.innerHTML.replace(from, (m, y) => day + (y ? (ES ? ' de ' : ' ') + year : ''));
+    });
+  }
+
   function renderRsvp() {
+    applyDeadline();
     if (invite.rsvp) return showSent(invite.rsvp);
     if (!invite.open) { $('rsvpForm').hidden = true; $('closedNote').hidden = false; return; }
     $('rsvpFields').hidden = false;

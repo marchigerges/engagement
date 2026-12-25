@@ -19,6 +19,9 @@
 
 const TZ = 'Australia/Sydney';
 const RSVP_BY = new Date('2026-12-31T23:59:59+11:00');
+// Invitations sent late get their own deadline, by link name.
+const LATE_RSVP = { 'mario-hilmi': '2027-01-10T23:59:59+11:00', 'jacob-hilmi': '2027-01-10T23:59:59+11:00', 'jonah-hilmi': '2027-01-10T23:59:59+11:00' };
+const rsvpBy = invite => (LATE_RSVP[invite.response.slug] ? new Date(LATE_RSVP[invite.response.slug]) : RSVP_BY);
 const MAX_GUESTS = 6;
 const DIETARY = ['None', 'Vegetarian', 'Vegan', 'Pescatarian', 'Gluten free', 'Dairy free', 'Halal', 'Other'];
 const RESPONSE_HEADERS = ['Code', 'Slug', 'Guests', 'Status', 'Attending', 'Dietary', 'Notes', 'Submitted', 'Detail', 'Allergies', 'Song', 'Email', 'Email sent'];
@@ -48,7 +51,7 @@ function doPost(e) {
       const invite = findInvite(body.slug);
       if (!invite) return { ok: false, error: 'not_found' };
       if (invite.response.status) return { ok: false, error: 'already_replied', invite: publicInvite(invite) };
-      if (new Date() > RSVP_BY) return { ok: false, error: 'closed' };
+      if (new Date() > rsvpBy(invite)) return { ok: false, error: 'closed' };
       const guests = cleanGuests(body.guests, invite.guests);
       if (!guests) return { ok: false, error: 'invalid' };
       const notes = String(body.notes || '').slice(0, 500);
@@ -162,7 +165,7 @@ function publicInvite(invite) {
     try { detail = JSON.parse(r.detail || '{}'); } catch (err) {}
     rsvp = { guests: detail.guests || [], song: detail.song || '', email: detail.email || '', notes: r.notes || '', submitted: r.submitted ? new Date(r.submitted).toISOString() : null };
   }
-  return { guests: invite.guests, rsvp, open: new Date() <= RSVP_BY, rsvpBy: RSVP_BY.toISOString(), dietary: DIETARY };
+  return { guests: invite.guests, rsvp, open: new Date() <= rsvpBy(invite), rsvpBy: rsvpBy(invite).toISOString(), dietary: DIETARY };
 }
 
 /* ---------- Writing ---------- */
