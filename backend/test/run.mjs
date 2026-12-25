@@ -251,4 +251,9 @@ ctx.removeTestGuests();
 assert.ok(!sheets.Invites.data.some(x => /^TEST/.test(x[0])));
 assert.ok(!responses.some(x => /^TEST/.test(x[0])));
 assert.ok(!sheets.People.data.some(x => /^TEST/.test(x[0])));
-console.log('\nremoveTestGuests: test rows gone\n\nALL PASSED');
+console.log('\nremoveTestGuests: test rows gone');
+
+// Late invitations keep their own deadline; everyone else stays on 31 December.
+assert.equal(vm.runInContext("rsvpBy({ response: { slug: 'mario-hilmi' } }).toISOString()", ctx), '2027-01-10T12:59:59.000Z');
+assert.equal(vm.runInContext("rsvpBy({ response: { slug: 'someone-else' } }).toISOString()", ctx), '2026-12-31T12:59:59.000Z');
+console.log('late deadline: ok\n\nALL PASSED');
