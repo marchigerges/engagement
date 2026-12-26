@@ -20,7 +20,7 @@
 const TZ = 'Australia/Sydney';
 const RSVP_BY = new Date('2026-12-31T23:59:59+11:00');
 // Invitations sent late get their own deadline, by link name.
-const LATE_RSVP = { 'mario-hilmi': '2027-01-10T23:59:59+11:00', 'jacob-hilmi': '2027-01-10T23:59:59+11:00', 'jonah-hilmi': '2027-01-10T23:59:59+11:00' };
+const LATE_RSVP = { 'mario-hilmi': '2027-01-10T23:59:59+11:00', 'jacob-hilmi': '2027-01-10T23:59:59+11:00', 'jonah-hilmi': '2027-01-10T23:59:59+11:00', 'arsany-farhoud': '2027-01-10T23:59:59+11:00' };
 const rsvpBy = invite => (LATE_RSVP[invite.response.slug] ? new Date(LATE_RSVP[invite.response.slug]) : RSVP_BY);
 const MAX_GUESTS = 6;
 const DIETARY = ['None', 'Vegetarian', 'Vegan', 'Pescatarian', 'Gluten free', 'Dairy free', 'Halal', 'Other'];
